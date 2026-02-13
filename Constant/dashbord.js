@@ -4,7 +4,7 @@ export const SideBarOption=[
     {
         name:"Dashboard",
         icon:LayoutDashboard,
-        path:"./dashboard",
+        path:"./",
     },
     {
         name:"Schedule Interview",
@@ -19,7 +19,7 @@ export const SideBarOption=[
     {
         name:"Billing",
         icon:WalletCards,
-        path:"./Billing",
+        path:"./dashboard/billing",
     },
     {
         name:"Setting",
