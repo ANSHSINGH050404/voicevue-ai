@@ -479,8 +479,12 @@ RULES:
               <Settings className="w-6 h-6 text-white" />
             </Button>
 
-            <AlertConformation stopInterview={() => stopInterview()}>
-              <Button className="w-14 h-14 rounded-full bg-red-600 hover:bg-red-700 transition-all duration-200">
+            <AlertConformation stopInterview={stopInterview}>
+              <Button
+                type="button"
+                aria-label="End interview"
+                className="w-14 h-14 rounded-full bg-red-600 hover:bg-red-700 transition-all duration-200"
+              >
                 <PhoneOff className="w-6 h-6 text-white" />
               </Button>
             </AlertConformation>
