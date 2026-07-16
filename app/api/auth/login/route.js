@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
+import { getDb } from "@/lib/mongodb";
 import { comparePassword, generateToken } from "@/lib/auth";
 import { loginSchema, validate } from "@/lib/validations";
+import { toApiError } from "@/lib/api-errors";
 
 export async function POST(request) {
   try {
     const body = await request.json();
 
-    // Validate input
     const validation = validate(loginSchema, body);
     if (!validation.success) {
       return NextResponse.json(
@@ -18,12 +18,9 @@ export async function POST(request) {
 
     const { email, password } = validation.data;
 
-    // Connect to MongoDB
-    const client = await clientPromise;
-    const db = client.db("voicevue");
+    const db = await getDb();
     const usersCollection = db.collection("users");
 
-    // Find user
     const user = await usersCollection.findOne({ email });
     if (!user) {
       return NextResponse.json(
@@ -32,7 +29,6 @@ export async function POST(request) {
       );
     }
 
-    // Verify password
     const isValidPassword = await comparePassword(password, user.password);
     if (!isValidPassword) {
       return NextResponse.json(
@@ -41,13 +37,11 @@ export async function POST(request) {
       );
     }
 
-    // Generate JWT token
     const token = generateToken({
       userId: user._id.toString(),
       email: user.email,
     });
 
-    // Create response with user data (without password)
     const response = NextResponse.json({
       success: true,
       user: {
@@ -55,11 +49,13 @@ export async function POST(request) {
         name: user.name,
         email: user.email,
         picture: user.picture,
+        referralCode: user.referralCode,
+        batchCode: user.batchCode,
+        attemptCount: user.attemptCount,
       },
       token,
     });
 
-    // Set HTTP-only cookie with token
     response.cookies.set("token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -71,9 +67,7 @@ export async function POST(request) {
     return response;
   } catch (error) {
     console.error("Login error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    const { status, body } = toApiError(error);
+    return NextResponse.json(body, { status });
   }
 }

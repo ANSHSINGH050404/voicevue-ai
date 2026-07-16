@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import clientPromise from "@/lib/mongodb";
+import { getDb } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
 import { interviewSchema, validate } from "@/lib/validations";
+import { toApiError } from "@/lib/api-errors";
 
 export async function POST(request) {
   try {
@@ -47,9 +48,7 @@ export async function POST(request) {
 
     console.log("[Interview API] Validation passed");
 
-    // Connect to MongoDB
-    const client = await clientPromise;
-    const db = client.db("voicevue");
+    const db = await getDb();
     const interviewsCollection = db.collection("interviews");
 
     console.log("[Interview API] MongoDB connected");
@@ -84,10 +83,8 @@ export async function POST(request) {
   } catch (error) {
     console.error("[Interview API] Error:", error);
     console.error("[Interview API] Error stack:", error.stack);
-    return NextResponse.json(
-      { error: error.message || "Internal server error" },
-      { status: 500 },
-    );
+    const { status, body: errBody } = toApiError(error);
+    return NextResponse.json(errBody, { status });
   }
 }
 
@@ -107,9 +104,7 @@ export async function GET(request) {
       return NextResponse.json({ error: "Invalid token" }, { status: 401 });
     }
 
-    // Connect to MongoDB
-    const client = await clientPromise;
-    const db = client.db("voicevue");
+    const db = await getDb();
     const interviewsCollection = db.collection("interviews");
 
     // Get all interviews for this user
@@ -127,9 +122,7 @@ export async function GET(request) {
     });
   } catch (error) {
     console.error("Get interviews error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    const { status, body } = toApiError(error);
+    return NextResponse.json(body, { status });
   }
 }

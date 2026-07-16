@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Phone,
   Timer,
   Mic,
   MicOff,
@@ -14,26 +13,29 @@ import {
   Briefcase,
   Loader2,
 } from "lucide-react";
-import { useState, useEffect, useContext, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useState, useEffect, useContext, useMemo, useRef, useCallback } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { InterviewDataContext } from "@/context/InterviewDataContext";
 import Vapi from "@vapi-ai/web";
 import AlertConformation from "./_components/AlertConformation";
+import { toast } from "sonner";
 
 const StartInterview = () => {
   const [time, setTime] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
-  const [isCallActive, setIsCallActive] = useState(true);
   const [connectionState, setConnectionState] = useState("disconnected");
+  const [submitting, setSubmitting] = useState(false);
   const { interview_id } = useParams();
-
-  // Mock context usage - replace with actual context
-  // const interviewInfo = InterviewDataContext.interviewInfo;
+  const router = useRouter();
 
   const { interviewInfo, setInterviewInfo } = useContext(InterviewDataContext);
+  const transcriptRef = useRef([]);
+  const endingRef = useRef(false);
+  const timeRef = useRef(0);
+
   const vapi = useMemo(
     () => new Vapi(process.env.NEXT_PUBLIC_VAPI_PUBLIC_KEY),
     [],
@@ -55,54 +57,131 @@ const StartInterview = () => {
       }
 
       if (data.interview) {
-        setInterviewInfo({
+        setInterviewInfo((prev) => ({
           ...data.interview,
           interviewData: data.interview,
-          userName: "Candidate", // Fallback name
-        });
+          userName: prev?.userName || "Candidate",
+        }));
       }
     } catch (err) {
       console.error("Error fetching interview:", err);
     }
   };
 
+  const finishInterview = useCallback(
+    async (reason = "ended") => {
+      if (endingRef.current) return;
+      endingRef.current = true;
+      setSubmitting(true);
+      setIsRunning(false);
+
+      try {
+        try {
+          vapi.stop();
+        } catch {
+          /* already stopped */
+        }
+
+        const isGuest =
+          Boolean(interviewInfo?.isPracticeTemplate) ||
+          String(interview_id || "").startsWith("practice-");
+
+        const response = await fetch("/api/attempts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            interview_id,
+            candidateName: interviewInfo?.userName || "Candidate",
+            durationSeconds: timeRef.current,
+            transcript: transcriptRef.current.slice(-100),
+            isGuest,
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Failed to generate feedback");
+        }
+
+        toast.success("Scorecard ready!");
+        router.push(`/results/${data.attempt.attempt_id}`);
+      } catch (err) {
+        console.error("Finish interview error:", err, reason);
+        toast.error(err.message || "Could not generate feedback");
+        endingRef.current = false;
+        setSubmitting(false);
+      }
+    },
+    [interview_id, interviewInfo, router, vapi],
+  );
+
   useEffect(() => {
+    const onMessage = (message) => {
+      try {
+        // Vapi sends various message shapes; capture useful transcript bits
+        if (message?.type === "transcript" && message.transcript) {
+          transcriptRef.current.push({
+            role: message.role || message.transcriptType || "user",
+            content: message.transcript,
+          });
+        } else if (message?.type === "conversation-update" && message.conversation) {
+          const mapped = message.conversation
+            .filter((m) => m?.content || m?.message)
+            .map((m) => ({
+              role: m.role || "unknown",
+              content: m.content || m.message || "",
+            }));
+          if (mapped.length) {
+            transcriptRef.current = mapped;
+          }
+        } else if (message?.role && (message?.content || message?.message)) {
+          transcriptRef.current.push({
+            role: message.role,
+            content: message.content || message.message,
+          });
+        }
+      } catch (e) {
+        console.error("Transcript capture error:", e);
+      }
+    };
+
     vapi.on("call-start", () => {
-      console.log("Call started");
       setConnectionState("connected");
       setIsRunning(true);
     });
     vapi.on("call-end", () => {
-      console.log("Call ended");
       setConnectionState("disconnected");
       setIsRunning(false);
+      // Auto-generate feedback when the call ends (user or AI)
+      if (!endingRef.current && timeRef.current > 5) {
+        finishInterview("call-end");
+      }
     });
-    vapi.on("speech-start", () => console.log("AI is speaking"));
-    vapi.on("speech-end", () => console.log("AI finished speaking"));
+    vapi.on("message", onMessage);
+    vapi.on("speech-start", () => {});
+    vapi.on("speech-end", () => {});
     vapi.on("error", (e) => {
       console.error("Vapi Error:", e);
       setConnectionState("error");
     });
     return () => vapi.removeAllListeners();
-  }, [vapi]);
+  }, [vapi, finishInterview]);
 
-  // Timer logic
   useEffect(() => {
     let interval;
     if (isRunning) {
       interval = setInterval(() => {
-        setTime((prevTime) => prevTime + 1);
+        setTime((prev) => {
+          const next = prev + 1;
+          timeRef.current = next;
+          return next;
+        });
       }, 1000);
     }
     return () => clearInterval(interval);
   }, [isRunning]);
 
-  // Start timer when component mounts
-  useEffect(() => {
-    setIsRunning(true);
-  }, []);
-
-  // Format time display
   const formatTime = (seconds) => {
     const hrs = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
@@ -114,10 +193,6 @@ const StartInterview = () => {
 
   const toggleMute = () => setIsMuted(!isMuted);
   const toggleVideo = () => setIsVideoOff(!isVideoOff);
-  const endCall = () => {
-    // In real app: router.push('/interview/feedback')
-    alert("Interview ended. Thank you!");
-  };
 
   const getUserInitials = (name) => {
     return (
@@ -132,6 +207,11 @@ const StartInterview = () => {
   const startCall = () => {
     if (connectionState === "connected" || connectionState === "connecting")
       return;
+
+    if (!process.env.NEXT_PUBLIC_VAPI_PUBLIC_KEY) {
+      toast.error("Voice interview is not configured (missing Vapi key)");
+      return;
+    }
 
     const questions =
       (
@@ -176,28 +256,46 @@ RULES:
       },
     };
 
-    console.log("Vapi Assistant Options:", assistantOptions);
-
     try {
+      endingRef.current = false;
+      transcriptRef.current = [];
       setConnectionState("connecting");
       vapi.start(assistantOptions);
     } catch (err) {
       console.error("Vapi Start Error:", err);
       setConnectionState("error");
+      toast.error("Could not start voice interview");
     }
   };
 
   const stopInterview = () => {
-    vapi.stop();
-    console.log("Stop Vapiiiiii...");
-    setIsCallActive(false);
+    try {
+      vapi.stop();
+    } catch {
+      /* ignore */
+    }
     setIsRunning(false);
+    finishInterview("manual-stop");
   };
+
+  if (submitting) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center text-white">
+        <div className="text-center max-w-md px-6">
+          <Loader2 className="w-12 h-12 animate-spin mx-auto mb-4 text-purple-400" />
+          <h2 className="text-2xl font-bold mb-2">Building your scorecard...</h2>
+          <p className="text-gray-300">
+            Scoring clarity, structure, confidence, and technical depth. This
+            takes a few seconds.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 p-6">
       <div className="max-w-7xl mx-auto">
-        {/* Header */}
         <div className="bg-black/20 backdrop-blur-sm rounded-2xl p-6 mb-6 border border-white/10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -231,19 +329,16 @@ RULES:
                 </span>
               </div>
               <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
-              <span className="text-sm text-gray-300">Recording</span>
+              <span className="text-sm text-gray-300">Live</span>
             </div>
           </div>
         </div>
 
-        {/* Video Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          {/* AI Recruiter */}
           <div className="bg-gradient-to-br from-blue-600/20 to-purple-600/20 backdrop-blur-sm rounded-2xl border border-white/10 overflow-hidden">
             <div className="relative h-[400px] flex items-center justify-center">
               <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 to-purple-600/10" />
 
-              {/* AI Avatar */}
               <div className="relative z-10 text-center">
                 <div className="w-32 h-32 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-2xl">
                   <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center">
@@ -270,7 +365,6 @@ RULES:
                   </Button>
                 )}
 
-                {/* Speaking indicator */}
                 {connectionState === "connected" && (
                   <div className="flex items-center justify-center gap-1 mt-4">
                     <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse" />
@@ -305,7 +399,6 @@ RULES:
             </div>
           </div>
 
-          {/* User Video */}
           <div className="bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-sm rounded-2xl border border-white/10 overflow-hidden">
             <div className="relative h-[400px] flex items-center justify-center">
               {isVideoOff ? (
@@ -351,10 +444,8 @@ RULES:
           </div>
         </div>
 
-        {/* Control Panel */}
         <div className="bg-black/20 backdrop-blur-sm rounded-2xl p-6 border border-white/10">
           <div className="flex items-center justify-center gap-4">
-            {/* Mute Button */}
             <Button
               onClick={toggleMute}
               className={`w-14 h-14 rounded-full transition-all duration-200 ${
@@ -370,7 +461,6 @@ RULES:
               )}
             </Button>
 
-            {/* Video Button */}
             <Button
               onClick={toggleVideo}
               className={`w-14 h-14 rounded-full transition-all duration-200 ${
@@ -386,15 +476,14 @@ RULES:
               )}
             </Button>
 
-            {/* Settings Button */}
             <Button className="w-14 h-14 rounded-full bg-gray-600 hover:bg-gray-700 transition-all duration-200">
               <Settings className="w-6 h-6 text-white" />
             </Button>
 
-            {/* End Call Button */}
-            <AlertConformation stopInterview={() => stopInterview()}>
+            <AlertConformation stopInterview={stopInterview}>
               <Button
-                // onClick={endCall}
+                type="button"
+                aria-label="End interview"
                 className="w-14 h-14 rounded-full bg-red-600 hover:bg-red-700 transition-all duration-200"
               >
                 <PhoneOff className="w-6 h-6 text-white" />
@@ -402,7 +491,6 @@ RULES:
             </AlertConformation>
           </div>
 
-          {/* Status Indicators */}
           <div className="flex items-center justify-center gap-6 mt-4 text-sm">
             <div className="flex items-center gap-2">
               <div
@@ -424,10 +512,9 @@ RULES:
                 {isVideoOff ? "Camera Off" : "Camera On"}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-green-400" />
-              <span className="text-gray-300">Connected</span>
-            </div>
+            <p className="text-gray-400 text-xs sm:text-sm">
+              End call → get AI scorecard you can share
+            </p>
           </div>
         </div>
       </div>

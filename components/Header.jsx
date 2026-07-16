@@ -3,7 +3,18 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/app/provider";
-import { LogOut, User, Settings, ChevronDown, Sparkles } from "lucide-react";
+import {
+  LogOut,
+  User,
+  Settings,
+  ChevronDown,
+  Sparkles,
+  BookOpen,
+  Flame,
+  Trophy,
+  History,
+  Gift,
+} from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Header() {
@@ -55,6 +66,14 @@ export default function Header() {
               VoiceVue AI
             </span>
           </div>
+
+          <nav className="hidden md:flex items-center gap-1 text-sm text-gray-300">
+            <HeaderNav onClick={() => router.push("/library")} icon={BookOpen} label="Library" />
+            <HeaderNav onClick={() => router.push("/dashboard/history")} icon={History} label="History" />
+            <HeaderNav onClick={() => router.push("/dashboard/challenge")} icon={Flame} label="Challenge" />
+            <HeaderNav onClick={() => router.push("/dashboard/leaderboard")} icon={Trophy} label="Batch" />
+            <HeaderNav onClick={() => router.push("/dashboard/referral")} icon={Gift} label="Invite" />
+          </nav>
 
           {/* User Profile Dropdown */}
           <div className="relative" ref={dropdownRef}>
@@ -148,5 +167,18 @@ export default function Header() {
         </div>
       </div>
     </motion.header>
+  );
+}
+
+function HeaderNav({ onClick, icon: Icon, label }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-white/10 hover:text-white transition"
+    >
+      <Icon className="w-3.5 h-3.5" />
+      {label}
+    </button>
   );
 }

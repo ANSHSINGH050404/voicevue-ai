@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
+import { getDb } from "@/lib/mongodb";
 import { hashPassword } from "@/lib/auth";
 import { registerSchema, validate } from "@/lib/validations";
+import { toApiError } from "@/lib/api-errors";
+import { generateReferralCode } from "@/lib/progress";
 
 export async function POST(request) {
   try {
     const body = await request.json();
 
-    // Validate input
     const validation = validate(registerSchema, body);
     if (!validation.success) {
       return NextResponse.json(
@@ -16,14 +17,11 @@ export async function POST(request) {
       );
     }
 
-    const { name, email, password } = validation.data;
+    const { name, email, password, referralCode, batchCode } = validation.data;
 
-    // Connect to MongoDB
-    const client = await clientPromise;
-    const db = client.db("voicevue");
+    const db = await getDb();
     const usersCollection = db.collection("users");
 
-    // Check if user already exists
     const existingUser = await usersCollection.findOne({ email });
     if (existingUser) {
       return NextResponse.json(
@@ -32,20 +30,52 @@ export async function POST(request) {
       );
     }
 
-    // Hash password
     const hashedPassword = await hashPassword(password);
+    const myReferralCode = generateReferralCode(name);
 
-    // Create user
+    let referredBy = null;
+    if (referralCode) {
+      const ref = String(referralCode).toUpperCase();
+      const referrer = await usersCollection.findOne({ referralCode: ref });
+      if (referrer) {
+        referredBy = ref;
+        await usersCollection.updateOne(
+          { referralCode: ref },
+          { $inc: { referralCount: 1 }, $set: { updatedAt: new Date() } },
+        );
+      }
+    }
+
+    let joinedBatch = null;
+    if (batchCode) {
+      const code = String(batchCode).toUpperCase();
+      const batch = await db.collection("batches").findOne({ code });
+      if (batch) {
+        joinedBatch = code;
+        await db.collection("batches").updateOne(
+          { code },
+          {
+            $addToSet: { members: email },
+            $set: { updatedAt: new Date() },
+          },
+        );
+      }
+    }
+
     const result = await usersCollection.insertOne({
       name,
       email,
       password: hashedPassword,
       picture: null,
+      referralCode: myReferralCode,
+      referralCount: 0,
+      referredBy,
+      batchCode: joinedBatch,
+      attemptCount: 0,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
 
-    // Return user without password
     return NextResponse.json(
       {
         success: true,
@@ -53,15 +83,15 @@ export async function POST(request) {
           id: result.insertedId,
           name,
           email,
+          referralCode: myReferralCode,
+          batchCode: joinedBatch,
         },
       },
       { status: 201 },
     );
   } catch (error) {
     console.error("Registration error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    const { status, body } = toApiError(error);
+    return NextResponse.json(body, { status });
   }
 }

@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
+import { getDb } from "@/lib/mongodb";
+import { toApiError } from "@/lib/api-errors";
 
 export async function GET(request, { params }) {
   try {
     const { interview_id } = await params;
 
-    // Connect to MongoDB
-    const client = await clientPromise;
-    const db = client.db("voicevue");
+    const db = await getDb();
     const interviewsCollection = db.collection("interviews");
 
     // Find interview by interview_id
@@ -29,9 +28,7 @@ export async function GET(request, { params }) {
     });
   } catch (error) {
     console.error("Get interview error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    const { status, body } = toApiError(error);
+    return NextResponse.json(body, { status });
   }
 }
