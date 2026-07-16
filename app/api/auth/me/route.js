@@ -39,6 +39,9 @@ export async function GET() {
         name: user.name,
         email: user.email,
         picture: user.picture,
+        referralCode: user.referralCode || null,
+        batchCode: user.batchCode || null,
+        attemptCount: user.attemptCount || 0,
       },
     });
   } catch (error) {

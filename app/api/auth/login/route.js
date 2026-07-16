@@ -49,6 +49,9 @@ export async function POST(request) {
         name: user.name,
         email: user.email,
         picture: user.picture,
+        referralCode: user.referralCode,
+        batchCode: user.batchCode,
+        attemptCount: user.attemptCount,
       },
       token,
     });

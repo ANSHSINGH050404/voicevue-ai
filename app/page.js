@@ -129,12 +129,12 @@ export default function Home() {
 
             <div className="flex items-center space-x-3">
               <motion.button
-                onClick={() => router.push("/#free-mocks")}
+                onClick={() => router.push("/library")}
                 className="hidden sm:inline-flex px-4 py-2 rounded-full border border-white/20 hover:border-white/40 text-sm font-medium"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
-                Try free mock
+                Practice library
               </motion.button>
               <motion.button
                 onClick={() => router.push("/auth")}
@@ -199,12 +199,12 @@ export default function Home() {
             </motion.button>
 
             <motion.button
-              onClick={() => router.push("/#free-mocks")}
+              onClick={() => router.push("/library")}
               className="px-8 py-4 rounded-full border-2 border-white/20 hover:border-white/40 font-semibold text-lg backdrop-blur-sm"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
-              Browse free roles
+              Browse full library
             </motion.button>
           </motion.div>
 
@@ -244,7 +244,14 @@ export default function Home() {
           </h2>
           <p className="text-xl text-gray-400 max-w-2xl mx-auto">
             Pick a role, enter your name, talk to the AI interviewer, and get a
-            shareable scorecard — no signup.
+            shareable scorecard — no signup.{" "}
+            <button
+              type="button"
+              onClick={() => router.push("/library")}
+              className="text-purple-300 hover:text-purple-200 underline underline-offset-2"
+            >
+              See all templates
+            </button>
           </p>
         </div>
 

@@ -11,22 +11,39 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@/app/provider";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
+import { Suspense } from "react";
 
-const AuthPage = () => {
+const AuthPageInner = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const searchParams = useSearchParams();
+  const refCode = searchParams.get("ref") || "";
+  const batchFromUrl = searchParams.get("batch") || "";
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
+    referralCode: refCode,
+    batchCode: batchFromUrl,
   });
   const router = useRouter();
   const { user, login, register } = useUser();
+
+  useEffect(() => {
+    if (refCode || batchFromUrl) {
+      setIsLogin(false);
+      setFormData((prev) => ({
+        ...prev,
+        referralCode: refCode || prev.referralCode,
+        batchCode: batchFromUrl || prev.batchCode,
+      }));
+    }
+  }, [refCode, batchFromUrl]);
 
   // Redirect to dashboard if already logged in
   useEffect(() => {
@@ -52,11 +69,10 @@ const AuthPage = () => {
       if (isLogin) {
         result = await login(formData.email, formData.password);
       } else {
-        result = await register(
-          formData.name,
-          formData.email,
-          formData.password,
-        );
+        result = await register(formData.name, formData.email, formData.password, {
+          referralCode: formData.referralCode || undefined,
+          batchCode: formData.batchCode || undefined,
+        });
       }
 
       if (result.success) {
@@ -265,6 +281,37 @@ const AuthPage = () => {
               </div>
             </motion.div>
 
+            {!isLogin && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">
+                    Referral code (optional)
+                  </label>
+                  <Input
+                    type="text"
+                    name="referralCode"
+                    value={formData.referralCode}
+                    onChange={handleChange}
+                    placeholder="FRIEND123"
+                    className="w-full bg-gray-900/50 border-white/10 text-white placeholder:text-gray-500 uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">
+                    Batch code (optional)
+                  </label>
+                  <Input
+                    type="text"
+                    name="batchCode"
+                    value={formData.batchCode}
+                    onChange={handleChange}
+                    placeholder="CAMPUS01"
+                    className="w-full bg-gray-900/50 border-white/10 text-white placeholder:text-gray-500 uppercase"
+                  />
+                </div>
+              </div>
+            )}
+
             <motion.div variants={itemVariants}>
               <motion.button
                 type="submit"
@@ -332,4 +379,16 @@ const AuthPage = () => {
   );
 };
 
-export default AuthPage;
+export default function AuthPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black">
+          <Loader2 className="w-8 h-8 animate-spin text-purple-400" />
+        </div>
+      }
+    >
+      <AuthPageInner />
+    </Suspense>
+  );
+}

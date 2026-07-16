@@ -89,6 +89,7 @@ const StartInterview = () => {
         const response = await fetch("/api/attempts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "include",
           body: JSON.stringify({
             interview_id,
             candidateName: interviewInfo?.userName || "Candidate",

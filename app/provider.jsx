@@ -53,12 +53,18 @@ function Provider({ children }) {
     }
   };
 
-  const register = async (name, email, password) => {
+  const register = async (name, email, password, extras = {}) => {
     try {
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          referralCode: extras.referralCode || undefined,
+          batchCode: extras.batchCode || undefined,
+        }),
       });
 
       const data = await response.json();
