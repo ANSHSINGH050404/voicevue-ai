@@ -6,12 +6,10 @@ import { toast } from "sonner";
 
 const InterviewLink = ({ formdata, interview_id }) => {
   const GetInterviewUrl = () => {
-    // console.log(interviewId);
-
-    const url = process.env.NEXT_PUBLIC_HOST_URL + "/" + interview_id;
-    console.log(url);
-
-    return url;
+    const base =
+      process.env.NEXT_PUBLIC_HOST_URL ||
+      (typeof window !== "undefined" ? window.location.origin : "");
+    return `${base.replace(/\/$/, "")}/interview/${interview_id}`;
   };
   const interviewUrl = GetInterviewUrl();
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import clientPromise from "@/lib/mongodb";
+import { getDb } from "@/lib/mongodb";
 import { verifyToken } from "@/lib/auth";
 import { ObjectId } from "mongodb";
 
@@ -21,8 +21,7 @@ export async function GET() {
     }
 
     // Get user from database
-    const client = await clientPromise;
-    const db = client.db("voicevue");
+    const db = await getDb();
     const usersCollection = db.collection("users");
 
     const user = await usersCollection.findOne(

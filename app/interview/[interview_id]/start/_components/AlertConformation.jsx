@@ -18,15 +18,17 @@ const AlertConformation = ({children,stopInterview}) => {
   <AlertDialogTrigger>{children}</AlertDialogTrigger>
   <AlertDialogContent>
     <AlertDialogHeader>
-      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+      <AlertDialogTitle>End interview?</AlertDialogTitle>
       <AlertDialogDescription>
-        This action cannot be undone. This will permanently delete your account
-        and remove your data from our servers.
+        This will stop the call and generate your AI scorecard so you can
+        review feedback and share your result.
       </AlertDialogDescription>
     </AlertDialogHeader>
     <AlertDialogFooter>
-      <AlertDialogCancel>Cancel</AlertDialogCancel>
-      <AlertDialogAction onClick={()=>stopInterview()}>Continue</AlertDialogAction>
+      <AlertDialogCancel>Keep practicing</AlertDialogCancel>
+      <AlertDialogAction onClick={() => stopInterview()}>
+        End & get scorecard
+      </AlertDialogAction>
     </AlertDialogFooter>
   </AlertDialogContent>
 </AlertDialog>

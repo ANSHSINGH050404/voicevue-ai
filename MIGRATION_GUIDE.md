@@ -59,13 +59,19 @@ JWT_SECRET=your_secret_key
 
 ## How to Use
 
-### 1. Set Up MongoDB
+### 1. Set Up MongoDB Atlas
 
-You already have a MongoDB Atlas connection! Just make sure it's accessible:
+1. Create a free cluster at [MongoDB Atlas](https://cloud.mongodb.com/)
+2. **Database Access** → create a user (username + password)
+3. **Network Access** → add IP `0.0.0.0/0` (allows Vercel serverless)
+4. **Connect** → Drivers → copy the SRV connection string
 
+```bash
+MONGODB_URI=mongodb+srv://USER:PASSWORD@YOUR_CLUSTER.mongodb.net/voicevue?retryWrites=true&w=majority
+JWT_SECRET=your-super-secret-random-string-min-32-characters
 ```
-mongodb+srv://ds3038775_db_user:Rjjg30Mcp8G2vSGb@cluster0.hsebb7v.mongodb.net/voicevue
-```
+
+Also set the same `MONGODB_URI` and `JWT_SECRET` in **Vercel → Project → Settings → Environment Variables** (Production), then redeploy.
 
 ### 2. Update JWT Secret (IMPORTANT!)
 
