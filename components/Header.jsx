@@ -47,12 +47,12 @@ export default function Header() {
       initial={{ y: -100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="border-b border-white/10 backdrop-blur-xl bg-black/20 sticky top-0 z-50"
+      className="border-b border-white/10 bg-gray-900 sticky top-0 z-30"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center py-4">
           <div className="flex items-center gap-2 min-w-0">
-            <SidebarTrigger className="text-gray-300 hover:text-white hover:bg-white/10" />
+            <SidebarTrigger className="text-gray-300 hover:text-white hover:bg-white/10 md:hidden" />
             <div
               className="flex items-center cursor-pointer group md:hidden"
               onClick={() => router.push("/dashboard")}

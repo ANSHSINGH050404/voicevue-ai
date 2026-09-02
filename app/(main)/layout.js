@@ -7,9 +7,9 @@ const DashboardLayout = ({ children }) => {
   return (
     <ProtectedRoute>
       <DashboardProvider>
-        <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-black">
+        <div className="flex min-h-svh min-w-0 flex-1 flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-black">
           <Header />
-          <div className="px-5 md:px-8 lg:px-10 py-8">{children}</div>
+          <div className="min-w-0 flex-1 px-5 py-8 md:px-8 lg:px-10">{children}</div>
         </div>
       </DashboardProvider>
     </ProtectedRoute>

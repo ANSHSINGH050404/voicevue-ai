@@ -22,10 +22,7 @@ export function AppSidebar() {
   const { user, logout } = useUser();
 
   return (
-    <Sidebar
-      collapsible="icon"
-      className="border-r border-white/10 bg-gray-950 text-white"
-    >
+    <Sidebar className="border-r border-white/10 bg-gray-950 text-white">
       <SidebarHeader className="p-6 border-b border-white/10">
         <div className="flex items-center justify-center mb-4">
           <div className="flex items-center space-x-2">
