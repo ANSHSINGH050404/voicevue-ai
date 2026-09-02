@@ -62,6 +62,7 @@ export default function PublicLeaderboardPage() {
 
         <div className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden mb-6">
           {data.leaderboard?.length ? (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-gray-400 text-left">
                 <tr className="border-b border-white/10">
@@ -84,6 +85,7 @@ export default function PublicLeaderboardPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           ) : (
             <p className="p-8 text-center text-gray-400">No scores yet.</p>
           )}

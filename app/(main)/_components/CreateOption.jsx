@@ -70,34 +70,30 @@ const CreateOption = () => {
         </motion.div>
       </Link>
 
-      {/* Phone Screening Option */}
-      <Link href={"/dashboard/create-interview"} className="block">
+      {/* Phone Screening Option — not navigable until the feature ships */}
+      <div
+        className="block cursor-not-allowed"
+        aria-disabled="true"
+        title="Coming soon"
+      >
         <motion.div
-          whileHover={{ scale: 1.02, y: -5 }}
-          whileTap={{ scale: 0.98 }}
-          className="group relative bg-gray-900/50 backdrop-blur-xl border border-white/10 rounded-3xl p-8 cursor-pointer shadow-2xl shadow-blue-500/10 overflow-hidden"
+          className="group relative bg-gray-900/50 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl shadow-blue-500/10 overflow-hidden opacity-80"
         >
-          {/* Background decoration */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full -translate-y-32 translate-x-32 blur-3xl group-hover:bg-blue-500/20 transition-all duration-500"></div>
-          <div className="absolute bottom-0 left-0 w-64 h-64 bg-cyan-500/10 rounded-full translate-y-32 -translate-x-32 blur-3xl group-hover:bg-cyan-500/20 transition-all duration-500"></div>
+          <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full -translate-y-32 translate-x-32 blur-3xl"></div>
+          <div className="absolute bottom-0 left-0 w-64 h-64 bg-cyan-500/10 rounded-full translate-y-32 -translate-x-32 blur-3xl"></div>
 
-          {/* Icon container */}
           <div className="relative z-10 mb-6">
-            <motion.div
-              whileHover={{ rotate: -10, scale: 1.1 }}
-              className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl shadow-lg shadow-blue-500/30"
-            >
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl shadow-lg shadow-blue-500/30">
               <Phone className="w-8 h-8 text-white" />
-            </motion.div>
+            </div>
           </div>
 
-          {/* Content */}
           <div className="relative z-10 space-y-3">
-            <div className="flex items-start justify-between">
-              <h2 className="text-xl font-bold text-white group-hover:text-blue-300 transition-colors duration-300">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-xl font-bold text-white">
                 Create Phone Screening
               </h2>
-              <div className="px-3 py-1 bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium rounded-full">
+              <div className="shrink-0 px-3 py-1 bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium rounded-full">
                 Coming Soon
               </div>
             </div>
@@ -107,7 +103,6 @@ const CreateOption = () => {
               flow
             </p>
 
-            {/* Features */}
             <div className="flex items-center space-x-4 pt-3">
               <div className="flex items-center space-x-1 text-xs text-gray-500 bg-white/5 px-3 py-1.5 rounded-full border border-white/5">
                 <Phone className="w-3 h-3 text-blue-400" />
@@ -119,15 +114,8 @@ const CreateOption = () => {
               </div>
             </div>
           </div>
-
-          {/* Disabled overlay */}
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px] rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center z-20">
-            <span className="px-4 py-2 bg-black/50 backdrop-blur-md rounded-lg text-white font-medium border border-white/10">
-              Coming Soon
-            </span>
-          </div>
         </motion.div>
-      </Link>
+      </div>
     </div>
   );
 };

@@ -115,7 +115,9 @@ export default function Home() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex justify-between items-center">
-            <motion.div
+            <motion.button
+              type="button"
+              onClick={() => router.push("/")}
               className="flex items-center space-x-2"
               whileHover={{ scale: 1.05 }}
             >
@@ -125,16 +127,16 @@ export default function Home() {
               <span className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
                 VoiceVue AI
               </span>
-            </motion.div>
+            </motion.button>
 
             <div className="flex items-center space-x-3">
               <motion.button
                 onClick={() => router.push("/library")}
-                className="hidden sm:inline-flex px-4 py-2 rounded-full border border-white/20 hover:border-white/40 text-sm font-medium"
+                className="inline-flex px-3 sm:px-4 py-2 rounded-full border border-white/20 hover:border-white/40 text-sm font-medium"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
-                Practice library
+                Library
               </motion.button>
               <motion.button
                 onClick={() => router.push("/auth")}

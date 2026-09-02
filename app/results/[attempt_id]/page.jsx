@@ -274,12 +274,19 @@ export default function ResultPage() {
               Strengths
             </h2>
             <ul className="space-y-3">
-              {(scorecard?.strengths || []).map((item, i) => (
-                <li key={i} className="text-gray-200 text-sm flex gap-2">
-                  <span className="text-emerald-400">✓</span>
-                  <span>{item}</span>
+              {(scorecard?.strengths || []).length ? (
+                (scorecard?.strengths || []).map((item, i) => (
+                  <li key={i} className="text-gray-200 text-sm flex gap-2">
+                    <span className="text-emerald-400">✓</span>
+                    <span>{item}</span>
+                  </li>
+                ))
+              ) : (
+                <li className="text-gray-400 text-sm">
+                  No strengths highlighted for this round. Try a longer
+                  answer next time so we have more to score.
                 </li>
-              ))}
+              )}
             </ul>
           </div>
           <div className="rounded-3xl border border-orange-500/20 bg-orange-500/5 p-6">
@@ -287,12 +294,19 @@ export default function ResultPage() {
               Improve next
             </h2>
             <ul className="space-y-3">
-              {(scorecard?.improvements || []).map((item, i) => (
-                <li key={i} className="text-gray-200 text-sm flex gap-2">
-                  <span className="text-orange-400">→</span>
-                  <span>{item}</span>
+              {(scorecard?.improvements || []).length ? (
+                (scorecard?.improvements || []).map((item, i) => (
+                  <li key={i} className="text-gray-200 text-sm flex gap-2">
+                    <span className="text-orange-400">→</span>
+                    <span>{item}</span>
+                  </li>
+                ))
+              ) : (
+                <li className="text-gray-400 text-sm">
+                  No specific improvements listed. Replay this mock and
+                  expand on examples for richer feedback.
                 </li>
-              ))}
+              )}
             </ul>
           </div>
         </div>

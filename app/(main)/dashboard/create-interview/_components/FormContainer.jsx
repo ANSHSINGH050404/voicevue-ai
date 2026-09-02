@@ -85,7 +85,7 @@ const FormContainer = ({ onHandleInputChanges, GoToNext }) => {
   const isFormValid = formData.jobPosition && formData.jobDescription && formData.duration && interviewType.length > 0;
 
   return (
-    <div className="bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden">
+    <div className="bg-white text-gray-900 rounded-3xl shadow-lg border border-gray-100 overflow-hidden">
       {/* Header */}
       <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-6 text-white">
         <h1 className="text-2xl font-bold mb-2">Create Interview Setup</h1>
@@ -158,11 +158,11 @@ const FormContainer = ({ onHandleInputChanges, GoToNext }) => {
               <SelectValue placeholder="Select interview duration" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="5 Min">5 Minutes - Quick Screen</SelectItem>
-              <SelectItem value="15 Min">15 Minutes - Brief Interview</SelectItem>
-              <SelectItem value="30 Min">30 Minutes - Standard Interview</SelectItem>
-              <SelectItem value="45 Min">45 Minutes - Detailed Interview</SelectItem>
-              <SelectItem value="60 Min">60 Minutes - Comprehensive Interview</SelectItem>
+              <SelectItem value="5">5 Minutes - Quick Screen</SelectItem>
+              <SelectItem value="15">15 Minutes - Brief Interview</SelectItem>
+              <SelectItem value="30">30 Minutes - Standard Interview</SelectItem>
+              <SelectItem value="45">45 Minutes - Detailed Interview</SelectItem>
+              <SelectItem value="60">60 Minutes - Comprehensive Interview</SelectItem>
             </SelectContent>
           </Select>
           {errors.duration && (
@@ -188,9 +188,11 @@ const FormContainer = ({ onHandleInputChanges, GoToNext }) => {
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {InterviewType.map((type, index) => (
-              <div
+              <button
                 key={index}
-                className={`group relative p-4 border-2 rounded-xl cursor-pointer transition-all duration-200 hover:shadow-md ${
+                type="button"
+                aria-pressed={interviewType.includes(type.title)}
+                className={`group relative p-4 border-2 rounded-xl text-left transition-all duration-200 hover:shadow-md ${
                   interviewType.includes(type.title)
                     ? "border-blue-500 bg-blue-50 shadow-sm"
                     : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
@@ -219,7 +221,7 @@ const FormContainer = ({ onHandleInputChanges, GoToNext }) => {
                     <CheckCircle className="h-5 w-5 text-blue-500" />
                   </div>
                 )}
-              </div>
+              </button>
             ))}
           </div>
           

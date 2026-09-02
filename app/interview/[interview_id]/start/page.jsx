@@ -4,14 +4,13 @@ import {
   Timer,
   Mic,
   MicOff,
-  Video,
-  VideoOff,
   PhoneOff,
   Settings,
   Users,
   Calendar,
   Briefcase,
   Loader2,
+  X,
 } from "lucide-react";
 import { useState, useEffect, useContext, useMemo, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -20,14 +19,16 @@ import { InterviewDataContext } from "@/context/InterviewDataContext";
 import Vapi from "@vapi-ai/web";
 import AlertConformation from "./_components/AlertConformation";
 import { toast } from "sonner";
+import { parseDurationMinutes } from "@/lib/interview-duration";
+import { loadCandidateName, saveCandidateName } from "@/lib/candidate-session";
 
 const StartInterview = () => {
   const [time, setTime] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [isVideoOff, setIsVideoOff] = useState(false);
   const [connectionState, setConnectionState] = useState("disconnected");
   const [submitting, setSubmitting] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const { interview_id } = useParams();
   const router = useRouter();
 
@@ -35,17 +36,33 @@ const StartInterview = () => {
   const transcriptRef = useRef([]);
   const endingRef = useRef(false);
   const timeRef = useRef(0);
+  const warnedRef = useRef(false);
 
   const vapi = useMemo(
     () => new Vapi(process.env.NEXT_PUBLIC_VAPI_PUBLIC_KEY),
     [],
   );
 
+  const durationMinutes = parseDurationMinutes(
+    interviewInfo?.duration || interviewInfo?.interviewData?.duration,
+  );
+  const durationSeconds = durationMinutes * 60;
+
   useEffect(() => {
     if (!interviewInfo && interview_id) {
       fetchInterviewDetails();
     }
   }, [interview_id]);
+
+  useEffect(() => {
+    if (
+      interview_id &&
+      interviewInfo?.userName &&
+      interviewInfo.userName !== "Candidate"
+    ) {
+      saveCandidateName(interview_id, interviewInfo.userName);
+    }
+  }, [interview_id, interviewInfo?.userName]);
 
   const fetchInterviewDetails = async () => {
     try {
@@ -57,10 +74,11 @@ const StartInterview = () => {
       }
 
       if (data.interview) {
+        const storedName = loadCandidateName(interview_id);
         setInterviewInfo((prev) => ({
           ...data.interview,
           interviewData: data.interview,
-          userName: prev?.userName || "Candidate",
+          userName: prev?.userName || storedName || "Candidate",
         }));
       }
     } catch (err) {
@@ -119,7 +137,6 @@ const StartInterview = () => {
   useEffect(() => {
     const onMessage = (message) => {
       try {
-        // Vapi sends various message shapes; capture useful transcript bits
         if (message?.type === "transcript" && message.transcript) {
           transcriptRef.current.push({
             role: message.role || message.transcriptType || "user",
@@ -149,11 +166,15 @@ const StartInterview = () => {
     vapi.on("call-start", () => {
       setConnectionState("connected");
       setIsRunning(true);
+      try {
+        setIsMuted(Boolean(vapi.isMuted?.()));
+      } catch {
+        setIsMuted(false);
+      }
     });
     vapi.on("call-end", () => {
       setConnectionState("disconnected");
       setIsRunning(false);
-      // Auto-generate feedback when the call ends (user or AI)
       if (!endingRef.current && timeRef.current > 5) {
         finishInterview("call-end");
       }
@@ -164,6 +185,8 @@ const StartInterview = () => {
     vapi.on("error", (e) => {
       console.error("Vapi Error:", e);
       setConnectionState("error");
+      setIsRunning(false);
+      toast.error("Voice connection failed. You can retry.");
     });
     return () => vapi.removeAllListeners();
   }, [vapi, finishInterview]);
@@ -182,6 +205,26 @@ const StartInterview = () => {
     return () => clearInterval(interval);
   }, [isRunning]);
 
+  useEffect(() => {
+    if (!isRunning || endingRef.current || !durationSeconds) return;
+
+    if (time === Math.max(durationSeconds - 30, 1) && !warnedRef.current) {
+      warnedRef.current = true;
+      toast.message("30 seconds remaining — wrapping up soon.");
+    }
+
+    if (time >= durationSeconds) {
+      toast.info("Time's up — wrapping up your interview.");
+      try {
+        vapi.stop();
+      } catch {
+        /* ignore */
+      }
+      setIsRunning(false);
+      finishInterview("duration-elapsed");
+    }
+  }, [time, isRunning, durationSeconds, finishInterview, vapi]);
+
   const formatTime = (seconds) => {
     const hrs = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
@@ -191,8 +234,16 @@ const StartInterview = () => {
       .padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const toggleMute = () => setIsMuted(!isMuted);
-  const toggleVideo = () => setIsVideoOff(!isVideoOff);
+  const toggleMute = () => {
+    const next = !isMuted;
+    try {
+      vapi.setMuted(next);
+      setIsMuted(typeof vapi.isMuted === "function" ? vapi.isMuted() : next);
+    } catch (err) {
+      console.error("Mute error:", err);
+      setIsMuted(next);
+    }
+  };
 
   const getUserInitials = (name) => {
     return (
@@ -250,7 +301,8 @@ RULES:
 2. Ask exactly one question at a time.
 3. Wait for the candidate's answer before proceeding.
 4. Provide very brief, encouraging feedback after each answer.
-5. Keep your responses concise to ensure a smooth voice conversation.`,
+5. Keep your responses concise to ensure a smooth voice conversation.
+6. This session is about ${durationMinutes} minutes. When time is nearly up, thank the candidate and close politely.`,
           },
         ],
       },
@@ -258,7 +310,10 @@ RULES:
 
     try {
       endingRef.current = false;
+      warnedRef.current = false;
       transcriptRef.current = [];
+      setTime(0);
+      timeRef.current = 0;
       setConnectionState("connecting");
       vapi.start(assistantOptions);
     } catch (err) {
@@ -327,9 +382,18 @@ RULES:
                 <span className="text-xl font-mono text-green-400 font-bold">
                   {formatTime(time)}
                 </span>
+                <span className="text-xs text-gray-400 hidden sm:inline">
+                  / {durationMinutes} min
+                </span>
               </div>
-              <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
-              <span className="text-sm text-gray-300">Live</span>
+              {connectionState === "connected" ? (
+                <>
+                  <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+                  <span className="text-sm text-gray-300">Live</span>
+                </>
+              ) : (
+                <span className="text-sm text-gray-500">Not live</span>
+              )}
             </div>
           </div>
         </div>
@@ -353,7 +417,9 @@ RULES:
                     ? "Listening..."
                     : connectionState === "connecting"
                       ? "Connecting..."
-                      : "Ready for Interview"}
+                      : connectionState === "error"
+                        ? "Connection failed"
+                        : "Ready for Interview"}
                 </p>
 
                 {connectionState === "disconnected" && (
@@ -362,6 +428,15 @@ RULES:
                     className="mt-6 bg-white text-blue-600 hover:bg-blue-50 font-bold px-8 py-6 rounded-2xl text-lg shadow-xl"
                   >
                     Start AI Interview
+                  </Button>
+                )}
+
+                {connectionState === "error" && (
+                  <Button
+                    onClick={startCall}
+                    className="mt-6 bg-white text-blue-600 hover:bg-blue-50 font-bold px-8 py-6 rounded-2xl text-lg shadow-xl"
+                  >
+                    Retry connection
                   </Button>
                 )}
 
@@ -401,33 +476,17 @@ RULES:
 
           <div className="bg-gradient-to-br from-gray-800/50 to-gray-900/50 backdrop-blur-sm rounded-2xl border border-white/10 overflow-hidden">
             <div className="relative h-[400px] flex items-center justify-center">
-              {isVideoOff ? (
-                <div className="text-center">
-                  <div className="w-32 h-32 bg-gradient-to-br from-gray-600 to-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <span className="text-4xl font-bold text-white">
-                      {getUserInitials(interviewInfo?.userName)}
-                    </span>
-                  </div>
-                  <h3 className="text-xl font-bold text-white mb-2">
-                    {interviewInfo?.userName || "Candidate"}
-                  </h3>
-                  <p className="text-gray-400">Camera is off</p>
+              <div className="text-center">
+                <div className="w-32 h-32 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-4xl font-bold text-white">
+                    {getUserInitials(interviewInfo?.userName)}
+                  </span>
                 </div>
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="w-32 h-32 bg-gradient-to-br from-green-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <span className="text-4xl font-bold text-white">
-                        {getUserInitials(interviewInfo?.userName)}
-                      </span>
-                    </div>
-                    <h3 className="text-xl font-bold text-white mb-2">
-                      {interviewInfo?.userName || "Candidate"}
-                    </h3>
-                    <p className="text-gray-400">You</p>
-                  </div>
-                </div>
-              )}
+                <h3 className="text-xl font-bold text-white mb-2">
+                  {interviewInfo?.userName || "Candidate"}
+                </h3>
+                <p className="text-gray-400">Voice only — no camera</p>
+              </div>
             </div>
 
             <div className="p-4 bg-black/20">
@@ -444,9 +503,11 @@ RULES:
           </div>
         </div>
 
-        <div className="bg-black/20 backdrop-blur-sm rounded-2xl p-6 border border-white/10">
+        <div className="bg-black/20 backdrop-blur-sm rounded-2xl p-6 border border-white/10 relative">
           <div className="flex items-center justify-center gap-4">
             <Button
+              type="button"
+              aria-label={isMuted ? "Unmute microphone" : "Mute microphone"}
               onClick={toggleMute}
               className={`w-14 h-14 rounded-full transition-all duration-200 ${
                 isMuted
@@ -461,24 +522,38 @@ RULES:
               )}
             </Button>
 
-            <Button
-              onClick={toggleVideo}
-              className={`w-14 h-14 rounded-full transition-all duration-200 ${
-                isVideoOff
-                  ? "bg-red-600 hover:bg-red-700"
-                  : "bg-gray-600 hover:bg-gray-700"
-              }`}
-            >
-              {isVideoOff ? (
-                <VideoOff className="w-6 h-6 text-white" />
-              ) : (
-                <Video className="w-6 h-6 text-white" />
+            <div className="relative">
+              <Button
+                type="button"
+                aria-label="Session settings"
+                aria-expanded={settingsOpen}
+                onClick={() => setSettingsOpen((open) => !open)}
+                className="w-14 h-14 rounded-full bg-gray-600 hover:bg-gray-700 transition-all duration-200"
+              >
+                {settingsOpen ? (
+                  <X className="w-6 h-6 text-white" />
+                ) : (
+                  <Settings className="w-6 h-6 text-white" />
+                )}
+              </Button>
+              {settingsOpen && (
+                <div className="absolute bottom-16 left-1/2 -translate-x-1/2 w-64 rounded-xl border border-white/10 bg-gray-900 p-4 text-left shadow-xl z-20">
+                  <p className="text-sm font-medium text-white mb-2">
+                    Session
+                  </p>
+                  <p className="text-xs text-gray-400 mb-1">
+                    Length: {durationMinutes} minutes
+                  </p>
+                  <p className="text-xs text-gray-400 mb-1">
+                    This is a voice-only interview. Mute uses your microphone
+                    via the voice client.
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    The session ends automatically when time is up.
+                  </p>
+                </div>
               )}
-            </Button>
-
-            <Button className="w-14 h-14 rounded-full bg-gray-600 hover:bg-gray-700 transition-all duration-200">
-              <Settings className="w-6 h-6 text-white" />
-            </Button>
+            </div>
 
             <AlertConformation stopInterview={stopInterview}>
               <Button
@@ -500,16 +575,6 @@ RULES:
               />
               <span className="text-gray-300">
                 {isMuted ? "Muted" : "Microphone On"}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div
-                className={`w-2 h-2 rounded-full ${
-                  isVideoOff ? "bg-red-400" : "bg-green-400"
-                }`}
-              />
-              <span className="text-gray-300">
-                {isVideoOff ? "Camera Off" : "Camera On"}
               </span>
             </div>
             <p className="text-gray-400 text-xs sm:text-sm">

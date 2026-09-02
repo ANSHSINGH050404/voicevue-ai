@@ -10,6 +10,7 @@ export default function ChallengePage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -17,6 +18,9 @@ export default function ChallengePage() {
         const res = await fetch("/api/progress", { credentials: "include" });
         const data = await res.json();
         if (res.ok) setProgress(data.progress);
+        else setError(data.error || "Failed to load challenge progress");
+      } catch {
+        setError("Failed to load challenge progress");
       } finally {
         setLoading(false);
       }
@@ -47,6 +51,12 @@ export default function ChallengePage() {
           the challenge.
         </p>
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-200">
+          {error}
+        </div>
+      )}
 
       <div className="grid sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-orange-500/30 bg-orange-500/10 p-4">

@@ -1,14 +1,10 @@
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import React from "react";
 import { AppSidebar } from "./_components/Sidebar";
 
 const DashboardProvider = ({ children }) => {
   return (
-    <SidebarProvider>
+    <SidebarProvider className="min-h-svh bg-gradient-to-br from-gray-900 via-gray-800 to-black">
       <AppSidebar />
       <SidebarInset>{children}</SidebarInset>
     </SidebarProvider>

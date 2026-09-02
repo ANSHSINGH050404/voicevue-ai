@@ -278,7 +278,7 @@ const QuestionList = ({ formData, onCreateLink }) => {
       toast.success("Interview questions saved successfully!");
 
       // Call the callback with the interview ID
-      onCreateLink(interview_id);
+      onCreateLink(interview_id, { questionList: questions });
     } catch (err) {
       console.error("Error saving interview:", err);
       console.error("Error details:", err.message);
@@ -309,7 +309,7 @@ const QuestionList = ({ formData, onCreateLink }) => {
 
       {!loading && questions.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-lg font-semibold">
+          <h3 className="text-lg font-semibold text-white">
             Interview Questions Generated ({questions.length} questions)
           </h3>
           <div className="space-y-3">

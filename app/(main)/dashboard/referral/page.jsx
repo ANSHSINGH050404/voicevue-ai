@@ -70,6 +70,7 @@ export default function ReferralPage() {
             />
             <Button
               onClick={() => copy(referral.code, "Code")}
+              aria-label="Copy referral code"
               className="bg-white/10 hover:bg-white/20"
             >
               <Copy className="w-4 h-4" />
@@ -86,6 +87,7 @@ export default function ReferralPage() {
             />
             <Button
               onClick={() => copy(referral.inviteLink, "Link")}
+              aria-label="Copy invite link"
               className="bg-gradient-to-r from-purple-600 to-pink-600"
             >
               <Share2 className="w-4 h-4" />

@@ -199,6 +199,7 @@ export default function LeaderboardPage() {
                 No scored attempts yet. Complete a mock to appear here.
               </p>
             ) : (
+              <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-gray-400 text-left">
                   <tr className="border-b border-white/10">
@@ -226,6 +227,7 @@ export default function LeaderboardPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
 

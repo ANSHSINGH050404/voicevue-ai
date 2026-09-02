@@ -9,7 +9,7 @@ const DashboardLayout = ({ children }) => {
       <DashboardProvider>
         <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-black">
           <Header />
-          <div className="mx-5 md:mx-20 lg:mx-36 py-10">{children}</div>
+          <div className="px-5 md:px-8 lg:px-10 py-8">{children}</div>
         </div>
       </DashboardProvider>
     </ProtectedRoute>

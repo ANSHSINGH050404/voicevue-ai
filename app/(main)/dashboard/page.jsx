@@ -20,15 +20,20 @@ const DashboardPage = () => {
   const router = useRouter();
   const [progress, setProgress] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [progressError, setProgressError] = useState("");
 
   useEffect(() => {
     (async () => {
       try {
         const res = await fetch("/api/progress", { credentials: "include" });
+        const data = await res.json();
         if (res.ok) {
-          const data = await res.json();
           setProgress(data.progress);
+        } else {
+          setProgressError(data.error || "Failed to load progress");
         }
+      } catch {
+        setProgressError("Failed to load progress");
       } finally {
         setLoading(false);
       }
@@ -46,6 +51,10 @@ const DashboardPage = () => {
             <h2 className="text-lg font-semibold">Your practice pulse</h2>
             {loading ? (
               <Loader2 className="w-6 h-6 animate-spin text-purple-400" />
+            ) : progressError ? (
+              <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-200 text-sm">
+                {progressError}
+              </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <MiniStat
@@ -108,7 +117,7 @@ const DashboardPage = () => {
             </p>
             <Button
               size="sm"
-              className="bg-gradient-to-r from-orange-500 to-pink-600"
+              className="shrink-0 bg-gradient-to-r from-orange-500 to-pink-600"
               onClick={() =>
                 router.push(`/practice/${progress.challenge.nextDay.slug}`)
               }

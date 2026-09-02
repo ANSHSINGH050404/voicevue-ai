@@ -1,20 +1,34 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import {
-  Camera,
-  Video,
-  Plus,
-  FileText,
-  Clock,
-  ArrowRight,
-  Trash2,
-} from "lucide-react";
-import React, { useState } from "react";
+import { Video, Plus, Clock, ArrowRight } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 
 const LatestInterviewList = () => {
   const [interviewList, setInterviewList] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/interviews", { credentials: "include" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled) {
+          setInterviewList(data.interviews || []);
+        }
+      } catch {
+        // Keep the empty state if the list cannot be loaded
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="my-8">
@@ -38,8 +52,12 @@ const LatestInterviewList = () => {
         )}
       </div>
 
+      {loading && (
+        <p className="text-sm text-gray-500 mb-4">Loading interviews…</p>
+      )}
+
       {/* Empty State */}
-      {interviewList?.length == 0 && (
+      {!loading && interviewList?.length == 0 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -64,7 +82,7 @@ const LatestInterviewList = () => {
             </h3>
             <p className="text-gray-400 leading-relaxed">
               Start building your interview collection! Create your first
-              AI-powered interview to streamline your hiring process.
+              AI-powered mock to practice out loud and get a scorecard.
             </p>
 
             {/* Features list */}
@@ -75,7 +93,7 @@ const LatestInterviewList = () => {
               </div>
               <div className="flex items-center space-x-2 text-gray-500 bg-white/5 px-3 py-2 rounded-lg border border-white/5">
                 <div className="w-1.5 h-1.5 bg-pink-500 rounded-full"></div>
-                <span>Video Recording</span>
+                <span>Voice practice</span>
               </div>
               <div className="flex items-center space-x-2 text-gray-500 bg-white/5 px-3 py-2 rounded-lg border border-white/5">
                 <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
@@ -107,9 +125,19 @@ const LatestInterviewList = () => {
       {/* When interviews exist */}
       {interviewList?.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {interviewList.map((interview, index) => (
+          {interviewList.map((interview, index) => {
+            const title = interview.jobPosition || interview.title || "Interview";
+            const typeValue = Array.isArray(interview.type)
+              ? interview.type[0]
+              : interview.type;
+            const interviewId = interview.interview_id || interview._id;
+            const created = interview.createdAt
+              ? new Date(interview.createdAt).toLocaleDateString()
+              : new Date().toLocaleDateString();
+
+            return (
             <motion.div
-              key={index}
+              key={interviewId || index}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
@@ -123,10 +151,10 @@ const LatestInterviewList = () => {
                   </div>
                   <div>
                     <h3 className="font-semibold text-white group-hover:text-purple-300 transition-colors">
-                      {interview.title}
+                      {title}
                     </h3>
                     <p className="text-sm text-gray-500">
-                      {interview.type || "Mock Interview"}
+                      {typeValue || "Mock Interview"}
                     </p>
                   </div>
                 </div>
@@ -148,17 +176,10 @@ const LatestInterviewList = () => {
 
               <div className="flex items-center justify-between pt-4 border-t border-white/5">
                 <span className="text-xs text-gray-500">
-                  Created {new Date().toLocaleDateString()}
+                  Created {created}
                 </span>
                 <div className="flex gap-2">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-gray-400 hover:text-red-400 hover:bg-red-500/10"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                  <Link href={`/interview/${interview.mockId}/start`}>
+                  <Link href={`/interview/${interviewId}`}>
                     <Button
                       size="sm"
                       className="bg-white/10 hover:bg-white/20 text-white h-8 border border-white/10"
@@ -169,7 +190,8 @@ const LatestInterviewList = () => {
                 </div>
               </div>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

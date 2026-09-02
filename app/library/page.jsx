@@ -14,9 +14,11 @@ import {
   listPracticeCategories,
   listPracticeTemplates,
 } from "@/lib/practice-templates";
+import { useUser } from "@/app/provider";
 
 export default function LibraryPage() {
   const router = useRouter();
+  const { user } = useUser();
   const templates = listPracticeTemplates();
   const categories = ["All", ...listPracticeCategories()];
   const [category, setCategory] = useState("All");
@@ -38,12 +40,21 @@ export default function LibraryPage() {
             VoiceVue AI
           </button>
           <div className="flex gap-2">
-            <button
-              onClick={() => router.push("/auth")}
-              className="px-4 py-2 rounded-full border border-white/20 text-sm hover:bg-white/5"
-            >
-              Sign in
-            </button>
+            {user ? (
+              <button
+                onClick={() => router.push("/dashboard")}
+                className="px-4 py-2 rounded-full border border-white/20 text-sm hover:bg-white/5"
+              >
+                Dashboard
+              </button>
+            ) : (
+              <button
+                onClick={() => router.push("/auth")}
+                className="px-4 py-2 rounded-full border border-white/20 text-sm hover:bg-white/5"
+              >
+                Sign in
+              </button>
+            )}
             <button
               onClick={() => router.push("/practice/sde-frontend")}
               className="px-4 py-2 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-sm font-medium"

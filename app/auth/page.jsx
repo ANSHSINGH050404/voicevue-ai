@@ -12,6 +12,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useUser } from "@/app/provider";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -270,6 +271,7 @@ const AuthPageInner = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
                 >
                   {showPassword ? (
@@ -279,6 +281,11 @@ const AuthPageInner = () => {
                   )}
                 </button>
               </div>
+              {!isLogin && (
+                <p className="text-xs text-gray-500 mt-1">
+                  At least 6 characters
+                </p>
+              )}
             </motion.div>
 
             {!isLogin && (
@@ -338,13 +345,19 @@ const AuthPageInner = () => {
           <motion.div variants={itemVariants} className="mt-6 text-center">
             <p className="text-xs text-gray-500">
               By continuing, you agree to our{" "}
-              <span className="text-purple-400 hover:text-purple-300 cursor-pointer">
+              <Link
+                href="/terms"
+                className="text-purple-400 hover:text-purple-300"
+              >
                 Terms of Service
-              </span>{" "}
+              </Link>{" "}
               and{" "}
-              <span className="text-purple-400 hover:text-purple-300 cursor-pointer">
+              <Link
+                href="/privacy"
+                className="text-purple-400 hover:text-purple-300"
+              >
                 Privacy Policy
-              </span>
+              </Link>
             </p>
           </motion.div>
         </motion.div>
